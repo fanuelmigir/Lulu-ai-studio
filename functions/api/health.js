@@ -1,15 +1,8 @@
 
-export async function onRequest() {
-  return new Response(
-    JSON.stringify({
-      name: "LULU AI STUDIO",
-      status: "Backend ready",
-      message: "Welcome to LULU AI STUDIO"
-    }),
-    {
-      headers: {
-        "Content-Type": "application/json"
-      }
-    }
-  );
+export async function onRequestGet() {
+  return Response.json({
+    app: "Lulu AI Studio",
+    status: "Backend ready",
+    message: "Lulu AI Studio is running successfully!"
+  });
 }
