@@ -3,61 +3,58 @@ export async function onRequestPost({ request, env }) {
   try {
     if (!env.OPENAI_API_KEY) {
       return Response.json(
-        { error: "AI API key is not configured." },
+        { error: "OPENAI_API_KEY is missing in Cloudflare settings." },
         { status: 500 }
       );
     }
 
     const body = await request.json();
-    const message = body.message;
+    const prompt = typeof body.prompt === "string"
+      ? body.prompt.trim()
+      : "";
 
-    if (!message || typeof message !== "string") {
+    if (!prompt) {
       return Response.json(
-        { error: "Please enter a message." },
+        { error: "Please enter your question." },
         { status: 400 }
       );
     }
 
-    const response = await fetch(
+    const aiResponse = await fetch(
       "https://api.openai.com/v1/responses",
       {
         method: "POST",
         headers: {
-          "Content-Type": "application/json",
-          "Authorization": `Bearer ${env.OPENAI_API_KEY}`
+          "Authorization": `Bearer ${env.OPENAI_API_KEY}`,
+          "Content-Type": "application/json"
         },
         body: JSON.stringify({
-          model: "gpt-6.3-astra",
-          instructions: "You are LULU AI STUDIO, a helpful, intelligent AI assistant. Give clear, accurate and friendly answers.",
-          input: message
+          model: "gpt-4.1-mini",
+          input: prompt
         })
       }
     );
 
-    const data = await response.json();
+    const result = await aiResponse.json();
 
-    if (!response.ok) {
+    if (!aiResponse.ok) {
       return Response.json(
-        { error: data.error?.message || "AI request failed." },
-        { status: response.status }
+        { error: result.error?.message || "AI request failed." },
+        { status: aiResponse.status }
       );
     }
 
-    const answer = (data.output || [])
-      .filter(item => item.type === "message")
-      .flatMap(item => item.content || [])
-      .filter(item => item.type === "output_text")
-      .map(item => item.text)
-      .join("\n");
+    const answer = result.output
+      ?.flatMap(item => item.content || [])
+      ?.filter(item => item.type === "output_text")
+      ?.map(item => item.text)
+      ?.join("\n") || "";
 
-    return Response.json({
-      name: "LULU AI STUDIO",
-      reply: answer
-    });
+    return Response.json({ answer });
 
   } catch (error) {
     return Response.json(
-      { error: "Something went wrong. Please try again." },
+      { error: error.message || "Server error." },
       { status: 500 }
     );
   }
